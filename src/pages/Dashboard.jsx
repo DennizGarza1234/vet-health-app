@@ -5,40 +5,43 @@ import { useLocation, useNavigate } from "react-router-dom";
 function Dashboard() {
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const navigate = useNavigate();
   const location = useLocation();
 
-  // fetch pets
+  // Fetch pets
   const fetchPets = async () => {
     setLoading(true);
-    setError(null);
+    setErrorMessage("");
 
-    const { data, error } = await supabase.from("pets").select("*");
+    const { data, error } = await supabase
+      .from("pets")
+      .select("*");
 
     if (error) {
       console.log("Error fetching pets:", error);
-      setError("Failed to load pets.");
-      setPets([]);
+      setErrorMessage("Failed to load pets.");
     } else {
-      setPets(data || []);
+      setPets(data);
     }
 
     setLoading(false);
   };
 
-  // delete pet
+  // Delete pet
   const deletePet = async (id) => {
-    const { error } = await supabase.from("pets").delete().eq("id", id);
+    const { error } = await supabase
+      .from("pets")
+      .delete()
+      .eq("id", id);
 
     if (error) {
       console.log("Error deleting pet:", error);
-      return;
+      alert("Failed to delete pet.");
+    } else {
+      fetchPets();
     }
-
-    // refresh list after delete
-    fetchPets();
   };
 
   useEffect(() => {
@@ -46,67 +49,96 @@ function Dashboard() {
   }, [location]);
 
   return (
-    <div style={{ padding: "20px", maxWidth: "800px", margin: "0 auto" }}>
-      <h1 style={{ marginBottom: "20px" }}>Pet Dashboard</h1>
-
-      {loading && <p>Loading pets...</p>}
-
-      {error && (
-        <p style={{ color: "red" }}>
-          {error}
-        </p>
-      )}
-
-      {!loading && !error && pets.length === 0 && (
-        <p>No pets found. Add your first pet to get started.</p>
-      )}
-
-      {!loading &&
-        !error &&
-        pets.map((pet) => (
-          <div
-            key={pet.id}
-            style={{
-              border: "1px solid #ccc",
-              borderRadius: "8px",
-              margin: "10px 0",
-              padding: "12px",
-              background: "#f9f9f9",
-            }}
-          >
-            <h3>{pet.name}</h3>
-            <p>Breed: {pet.breed}</p>
-            <p>Age: {pet.age}</p>
-            <p>Weight: {pet.weight}</p>
-
-            <button
-              onClick={() => deletePet(pet.id)}
-              style={{
-                background: "#e74c3c",
-                color: "white",
-                border: "none",
-                padding: "6px 10px",
-                cursor: "pointer",
-                borderRadius: "4px",
-              }}
-            >
-              Delete
-            </button>
-          </div>
-        ))}
-
-      <br />
-
-      <button
-        onClick={() => navigate("/add-pet")}
+    <div
+      style={{
+        padding: "20px",
+        maxWidth: "900px",
+        margin: "0 auto",
+      }}
+    >
+      <h1
         style={{
-          marginTop: "15px",
-          padding: "10px 15px",
-          cursor: "pointer",
+          textAlign: "center",
+          marginBottom: "20px",
         }}
       >
-        Add Pet
-      </button>
+        Pet Dashboard
+      </h1>
+
+      {loading ? (
+        <p>Loading pets...</p>
+      ) : errorMessage ? (
+        <p style={{ color: "red" }}>{errorMessage}</p>
+      ) : pets.length === 0 ? (
+        <p>No pets found.</p>
+      ) : (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(250px, 1fr))",
+            gap: "20px",
+          }}
+        >
+          {pets.map((pet) => (
+            <div
+              key={pet.id}
+              style={{
+                border: "1px solid #ccc",
+                borderRadius: "10px",
+                padding: "16px",
+                boxShadow: "0 2px 6px rgba(0,0,0,0.1)",
+                backgroundColor: "#fff",
+              }}
+            >
+              <h2>{pet.name}</h2>
+
+              <p>
+                <strong>Breed:</strong> {pet.breed}
+              </p>
+
+              <p>
+                <strong>Age:</strong> {pet.age}
+              </p>
+
+              <p>
+                <strong>Weight:</strong> {pet.weight}
+              </p>
+
+              <button
+                onClick={() => deletePet(pet.id)}
+                style={{
+                  marginTop: "10px",
+                  padding: "8px 12px",
+                  backgroundColor: "#d9534f",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "5px",
+                  cursor: "pointer",
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={{ marginTop: "30px", textAlign: "center" }}>
+        <button
+          onClick={() => navigate("/add-pet")}
+          style={{
+            padding: "10px 16px",
+            backgroundColor: "#0275d8",
+            color: "white",
+            border: "none",
+            borderRadius: "5px",
+            cursor: "pointer",
+          }}
+        >
+          Add Pet
+        </button>
+      </div>
     </div>
   );
 }
