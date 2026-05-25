@@ -9,9 +9,39 @@ function AddPet() {
   const [age, setAge] = useState("");
   const [weight, setWeight] = useState("");
 
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
   const navigate = useNavigate();
 
   const handleAddPet = async () => {
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    // Validation
+    if (!name.trim()) {
+      setErrorMessage("Pet name is required.");
+      return;
+    }
+
+    if (!breed.trim()) {
+      setErrorMessage("Breed is required.");
+      return;
+    }
+
+    if (!age || parseInt(age) <= 0) {
+      setErrorMessage("Please enter a valid age.");
+      return;
+    }
+
+    if (!weight || parseFloat(weight) <= 0) {
+      setErrorMessage("Please enter a valid weight.");
+      return;
+    }
+
+    setLoading(true);
+
     const { error } = await supabase.from("pets").insert([
       {
         name,
@@ -21,26 +51,42 @@ function AddPet() {
       },
     ]);
 
+    setLoading(false);
+
     if (error) {
       console.log("FULL ERROR:", error);
-      alert(error.message);
+      setErrorMessage(error.message);
     } else {
-      alert("Pet added!");
+      setSuccessMessage("Pet added successfully!");
 
       setName("");
       setBreed("");
       setAge("");
       setWeight("");
 
-      navigate("/dashboard");
+      setTimeout(() => {
+        navigate("/dashboard");
+      }, 1500);
     }
   };
 
   return (
     <div>
-    <BackButton />
+      <BackButton />
 
       <h1>Add Pet</h1>
+
+      {errorMessage && (
+        <p style={{ color: "red" }}>
+          {errorMessage}
+        </p>
+      )}
+
+      {successMessage && (
+        <p style={{ color: "green" }}>
+          {successMessage}
+        </p>
+      )}
 
       <input
         placeholder="Pet Name"
@@ -70,8 +116,11 @@ function AddPet() {
       />
       <br /><br />
 
-      <button onClick={handleAddPet}>
-        Add Pet
+      <button
+        onClick={handleAddPet}
+        disabled={loading}
+      >
+        {loading ? "Adding Pet..." : "Add Pet"}
       </button>
     </div>
   );
